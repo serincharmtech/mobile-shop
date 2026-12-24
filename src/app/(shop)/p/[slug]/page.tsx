@@ -22,7 +22,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3010';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const p = await getProductBySlug(slug);
-  if (!p) return {};
+  if (!p) notFound(); // here too, so the 404 status is set before the page streams
   const cond = p.condition === 'new' ? '' : `${CONDITION_LABEL[p.condition]} · `;
   const low = lowestPrice(p);
   const desc = `${cond}${formatPrice(low)} · Same-day delivery in Gaighat · Check before you pay · Cash, eSewa or Khalti.`;
