@@ -67,4 +67,4 @@ npx tsc --noEmit && npx eslint . && npx next build
   - Contact numbers (`9800000000`).
   - The delivery fees.
   - The demo products.
-- **Not set up yet:** no Neon project, Cloudflare Worker or Cloudinary preset. `NEXT_PUBLIC_APP_URL` in `wrangler.jsonc` is a guess until the first deploy.
+- **Live:** https://gaighat-mobile.serincharm.workers.dev on the Serin Charm Cloudflare account (serincharmtech). Database: Neon project `gaighat-mobile` (billowing-sky-17388822, Singapore). Cloudinary preset not set up yet.
