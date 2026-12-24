@@ -62,9 +62,9 @@ export interface ShopSettings {
 export const HOME_SECTIONS = [
   { key: 'hero', label: 'Hero (top banner)' },
   { key: 'trust', label: 'Promise strip' },
-  { key: 'used', label: 'Secondhand phones (highlighted)' },
+  { key: 'new', label: 'New arrivals (one row)' },
   { key: 'categories', label: 'Shop by category' },
-  { key: 'new', label: 'New arrivals' },
+  { key: 'used', label: 'Secondhand phones (highlighted)' },
   { key: 'sell', label: 'Sell your old phone banner' },
   { key: 'how', label: 'How ordering works' },
   { key: 'visit', label: 'Visit / contact' },

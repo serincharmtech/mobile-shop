@@ -4,13 +4,17 @@ import { getSettings, homeSectionOrder, splitLines, whatsappLink, type HomeSecti
 import { categoryCovers, getCategories, listProducts, type CardProduct } from '@/lib/catalog';
 import { cld, cldSrcSet } from '@/lib/image';
 import { formatPrice } from '@/lib/utils';
-import { ProductGrid } from '@/components/shop/product-card';
+import { ProductCard, ProductGrid } from '@/components/shop/product-card';
 import { PhoneArt } from '@/components/shop/phone-art';
 import { WhatsAppIcon } from '@/components/shop/chat-icons';
 import { TrustStrip } from '@/components/shop/trust-strip';
 import { Ne } from '@/components/shop/ne';
+import { HeroCarousel } from '@/components/shop/hero-carousel';
 
 export const dynamic = 'force-dynamic';
+
+/** New arrivals on the home page: one row (4 across on desktop, swipe on phones). */
+const NEW_ROW = 4;
 
 type Categories = Awaited<ReturnType<typeof getCategories>>;
 type Products = Awaited<ReturnType<typeof listProducts>>;
@@ -22,22 +26,26 @@ export default async function HomePage() {
   const wants = (k: HomeSectionKey) => order.includes(k);
 
   const [fresh, allCategories, used, featured] = await Promise.all([
-    wants('new') ? listProducts({ newOnly: true, condition: 'new', newArrivalDays: s.newArrivalDays, limit: 8 }) : Promise.resolve([] as Products),
+    wants('new') ? listProducts({ newOnly: true, condition: 'new', newArrivalDays: s.newArrivalDays, limit: NEW_ROW }) : Promise.resolve([] as Products),
     wants('categories') ? getCategories() : Promise.resolve([] as Categories),
     wants('used') ? listProducts({ condition: 'used', newArrivalDays: s.newArrivalDays, limit: 8 }) : Promise.resolve([] as Products),
     // The hero shows the phones marked Featured in the admin (newest with a photo otherwise).
-    wants('hero') ? listProducts({ featuredOnly: true, newArrivalDays: s.newArrivalDays, limit: 3 }) : Promise.resolve([] as Products),
+    wants('hero') ? listProducts({ featuredOnly: true, newArrivalDays: s.newArrivalDays, limit: 5 }) : Promise.resolve([] as Products),
   ]);
   // Between deliveries, show the latest phones instead of an empty section.
-  const newIn = fresh.length >= 4 || !wants('new') ? fresh : await listProducts({ condition: 'new', newArrivalDays: s.newArrivalDays, limit: 8 });
-  const heroPick =
-    featured.find((p) => p.image && !p.soldOut) ??
-    (wants('hero') ? (await listProducts({ withPhotos: true, condition: 'new', newArrivalDays: s.newArrivalDays, limit: 1 }))[0] : undefined);
+  const newIn = fresh.length >= NEW_ROW || !wants('new') ? fresh : await listProducts({ condition: 'new', newArrivalDays: s.newArrivalDays, limit: NEW_ROW });
+  // Hero carousel: featured phones with a photo, topped up to 3 with the newest.
+  let heroPicks = featured.filter((p) => p.image && !p.soldOut);
+  if (wants('hero') && heroPicks.length < 3) {
+    const latest = await listProducts({ withPhotos: true, condition: 'new', newArrivalDays: s.newArrivalDays, limit: 5 });
+    for (const p of latest) if (heroPicks.length < 3 && !p.soldOut && !heroPicks.some((h) => h.id === p.id)) heroPicks.push(p);
+  }
+  if (!heroPicks.length && featured[0]) heroPicks = [featured[0]];
   const categories = allCategories.filter((c) => c.showOnHome);
   const covers = categories.length ? await categoryCovers(categories.map((c) => c.id)) : {};
 
   const render: Record<HomeSectionKey, () => React.ReactNode> = {
-    hero: () => <Hero s={s} pick={heroPick} />,
+    hero: () => <Hero s={s} picks={heroPicks} />,
     trust: () => <TrustStrip items={s.trustItems} />,
     categories: () => <CategoryGrid s={s} categories={categories} covers={covers} />,
     new: () => <NewArrivals s={s} products={newIn} />,
@@ -77,7 +85,13 @@ const Section = ({ children, className = '' }: { children: React.ReactNode; clas
   <section className={`mx-auto max-w-6xl px-5 pt-20 sm:px-6 sm:pt-24 ${className}`}>{children}</section>
 );
 
-function Hero({ s, pick }: { s: ShopSettings; pick?: CardProduct }) {
+function Hero({ s, picks }: { s: ShopSettings; picks: CardProduct[] }) {
+  const pick = picks[0];
+  const slides = picks.flatMap((p) =>
+    p.image
+      ? [{ slug: p.slug, name: p.name, src: cld(p.image, 960), srcSet: cldSrcSet(p.image, [480, 960]), price: `${p.priceFrom ? 'From ' : ''}${formatPrice(p.price)}` }]
+      : [],
+  );
   if (s.heroImage) {
     return (
       <section className="relative overflow-hidden">
@@ -103,7 +117,9 @@ function Hero({ s, pick }: { s: ShopSettings; pick?: CardProduct }) {
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_40%,hsl(222_40%_20%)_0%,transparent_60%)]" />
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-14 pt-14 sm:px-6 md:grid-cols-[1.1fr_1fr] md:pb-20 md:pt-20">
         <HeroText s={s} />
-        {pick && (
+        {slides.length ? (
+          <HeroCarousel slides={slides} />
+        ) : pick && (
           <Link href={`/p/${pick.slug}`} className="group mx-auto block w-full max-w-[340px]">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-white shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
               {pick.image ? (
@@ -218,7 +234,13 @@ function NewArrivals({ s, products }: { s: ShopSettings; products: Products }) {
   return (
     <Section>
       <SectionHead eyebrow={s.newEyebrow} title={s.newTitle} href="/new" />
-      <ProductGrid products={products} />
+      <div className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 sm:gap-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+        {products.slice(0, NEW_ROW).map((p) => (
+          <div key={p.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-auto">
+            <ProductCard p={p} />
+          </div>
+        ))}
+      </div>
     </Section>
   );
 }
@@ -228,7 +250,7 @@ function CategoryGrid({ s, categories, covers }: { s: ShopSettings; categories: 
   return (
     <Section>
       <SectionHead eyebrow={s.categoriesEyebrow} title={s.categoriesTitle} />
-      <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0">
+      <div className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0">
         {categories.map((c) => (
           <Link key={c.id} href={`/shop?c=${c.slug}`} className="group block w-[42%] shrink-0 snap-start sm:w-auto">
             <div className="aspect-square overflow-hidden rounded-2xl bg-white">

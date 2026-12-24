@@ -20,7 +20,7 @@ Next.js 16 (App Router), React 19, TypeScript · Tailwind 3 · Drizzle ORM + Neo
   - Orders take `unitPrice` from the variant. Cards show "From" the lowest price in stock.
 - **The variant `size` column holds the storage option** (e.g. `8/256GB`). It kept its name so the cart, orders and admin match Serin Charm.
 - **Keep JavaScript minimal.**
-  - Pages are server components. Client components are only `header-nav` (active menu item), `product-gallery` (swipe, thumbnails, hover/tap zoom), `filter-drawer` (mobile filters) and `sort-select`, `product-buy`, the cart and checkout, the pop-up and the admin editors.
+  - Pages are server components. Client components are only `header-nav` (active menu item), `product-gallery` (swipe, thumbnails, hover/tap zoom), `hero-carousel` (home hero: featured phones crossfade every 5s with a slow zoom), `filter-drawer` (mobile filters) and `sort-select`, `product-buy`, the cart and checkout, the pop-up and the admin editors.
   - There is no 3D view any more (removed at the owner's request, along with three.js and `products.model_url`).
   - `/sell` is a plain form posting to a server action.
 - **Product visuals.**
